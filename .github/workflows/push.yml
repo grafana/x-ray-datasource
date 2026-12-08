@@ -25,7 +25,9 @@ jobs:
         AWS_DEFAULT_REGION=xray:json_defaultRegion
 
   publish-and-deploy:
-    if: github.ref == 'refs/heads/main'
+    # Temporarily disabled Dec 4 2026
+    if: false
+    # if: github.ref == 'refs/heads/main'
     uses: grafana/data-sources-ci-workflows/.github/workflows/cd-dev.yml@b400d490687700082808b90d2200239a820b3186 # main
     permissions:
       attestations: write
