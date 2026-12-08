@@ -77,11 +77,12 @@ func makeSummary(region string) xraytypes.TraceSummary {
 	}
 
 	return xraytypes.TraceSummary{
-		Annotations: annotations,
-		Duration:    aws.Float64(10.5),
-		StartTime:   aws.Time(time.Date(2023, time.January, 1, 12, 0, 0, 0, time.UTC)),
-		Http:        http,
-		Id:          aws.String(traceId),
+		Annotations:  annotations,
+		Duration:     aws.Float64(10.5),
+		ResponseTime: aws.Float64(2.5),
+		StartTime:    aws.Time(time.Date(2023, time.January, 1, 12, 0, 0, 0, time.UTC)),
+		Http:         http,
+		Id:           aws.String(traceId),
 		ErrorRootCauses: []xraytypes.ErrorRootCause{
 			{
 				ClientImpacting: nil,
@@ -710,7 +711,7 @@ func TestDatasource(t *testing.T) {
 		require.Equal(t, "id1", *frame.Fields[0].At(0).(*string))
 		require.Equal(t, time.Date(2023, time.January, 1, 12, 0, 0, 0, time.UTC), *frame.Fields[1].At(0).(*time.Time))
 		require.Equal(t, "GET", *frame.Fields[2].At(0).(*string))
-		require.Equal(t, 10.5, *frame.Fields[4].At(0).(*float64))
+		require.Equal(t, 2.5, *frame.Fields[4].At(0).(*float64))
 		require.Equal(t, int64(3), *frame.Fields[7].At(0).(*int64))
 	})
 	t.Run("getTraceSummaries query with region", func(t *testing.T) {
