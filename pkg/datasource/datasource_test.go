@@ -21,6 +21,7 @@ import (
 
 type XrayClientMock struct {
 	queryCalledWithRegion string
+	traceSummaries        []xraytypes.TraceSummary
 }
 
 func (client *XrayClientMock) GetServiceGraph(_ context.Context, _ *xray.GetServiceGraphInput, _ ...func(*xray.Options)) (*xray.GetServiceGraphOutput, error) {
@@ -151,6 +152,13 @@ func makeSummary(region string) xraytypes.TraceSummary {
 }
 
 func (client *XrayClientMock) GetTraceSummaries(_ context.Context, _ *xray.GetTraceSummariesInput, _ ...func(*xray.Options)) (*xray.GetTraceSummariesOutput, error) {
+	if client.traceSummaries != nil {
+		return &xray.GetTraceSummariesOutput{
+			ApproximateTime: aws.Time(time.Now()),
+			TraceSummaries:  client.traceSummaries,
+		}, nil
+	}
+
 	// To make sure we don't panic in this case.
 	nilHttpSummary := makeSummary(client.queryCalledWithRegion)
 	nilHttpSummary.Http.ClientIp = nil
@@ -720,6 +728,48 @@ func TestDatasource(t *testing.T) {
 
 		frame := response.Responses["A"].Frames[0]
 		require.Equal(t, "id-us-east-1", *frame.Fields[0].At(0).(*string))
+	})
+
+	t.Run("getTraceSummaries query with nil Http", func(t *testing.T) {
+		nilHttpSummary := makeSummary("")
+		nilHttpSummary.Id = aws.String("id-nil-http")
+		nilHttpSummary.Http = nil
+
+		nilHttpDS := datasource.NewDatasource(
+			context.Background(),
+			func(_ context.Context, _ backend.PluginContext, requestSettings datasource.RequestSettings) (datasource.XrayClient, error) {
+				return &XrayClientMock{
+					queryCalledWithRegion: requestSettings.Region,
+					traceSummaries:        []xraytypes.TraceSummary{makeSummary(""), nilHttpSummary},
+				}, nil
+			},
+			appSignalsClientFactory,
+			settings,
+		)
+
+		response, err := queryDatasource(nilHttpDS, datasource.QueryGetTraceSummaries, datasource.GetTraceSummariesQueryData{Query: ""})
+		require.NoError(t, err)
+		require.NoError(t, response.Responses["A"].Error)
+
+		frame := response.Responses["A"].Frames[0]
+		require.Equal(t, 2, frame.Fields[0].Len())
+
+		// Row 0: populated Http fields
+		require.Equal(t, "id1", *frame.Fields[0].At(0).(*string))
+		require.Equal(t, "GET", *frame.Fields[2].At(0).(*string))
+		require.Equal(t, int32(200), *frame.Fields[3].At(0).(*int32))
+		require.Equal(t, "localhost", *frame.Fields[5].At(0).(*string))
+		require.Equal(t, "127.0.0.1", *frame.Fields[6].At(0).(*string))
+
+		// Row 1: summary.Http == nil should yield nil HTTP columns without panicking or inheriting row 0 values
+		require.Equal(t, "id-nil-http", *frame.Fields[0].At(1).(*string))
+		require.Equal(t, time.Date(2023, time.January, 1, 12, 0, 0, 0, time.UTC), *frame.Fields[1].At(1).(*time.Time))
+		require.Nil(t, frame.Fields[2].At(1).(*string))
+		require.Nil(t, frame.Fields[3].At(1).(*int32))
+		require.Equal(t, 10.5, *frame.Fields[4].At(1).(*float64))
+		require.Nil(t, frame.Fields[5].At(1).(*string))
+		require.Nil(t, frame.Fields[6].At(1).(*string))
+		require.Equal(t, int64(3), *frame.Fields[7].At(1).(*int64))
 	})
 
 	t.Run("getServiceMap query", func(t *testing.T) {
