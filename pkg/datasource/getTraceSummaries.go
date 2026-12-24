@@ -68,14 +68,23 @@ func (ds *Datasource) getTraceSummariesForSingleQuery(ctx context.Context, query
 				annotationsCount += len(val)
 			}
 
+			var httpMethod, httpURL, clientIP *string
+			var httpStatus *int32
+			if summary.Http != nil {
+				httpMethod = summary.Http.HttpMethod
+				httpStatus = summary.Http.HttpStatus
+				httpURL = summary.Http.HttpURL
+				clientIP = summary.Http.ClientIp
+			}
+
 			responseDataFrame.AppendRow(
 				summary.Id,
 				summary.StartTime,
-				summary.Http.HttpMethod,
-				summary.Http.HttpStatus,
+				httpMethod,
+				httpStatus,
 				summary.Duration,
-				summary.Http.HttpURL,
-				summary.Http.ClientIp,
+				httpURL,
+				clientIP,
 				aws.Int64(int64(annotationsCount)),
 			)
 		}
