@@ -73,7 +73,7 @@ func (ds *Datasource) getTraceSummariesForSingleQuery(ctx context.Context, query
 				summary.StartTime,
 				summary.Http.HttpMethod,
 				summary.Http.HttpStatus,
-				summary.Duration,
+				summary.ResponseTime,
 				summary.Http.HttpURL,
 				summary.Http.ClientIp,
 				aws.Int64(int64(annotationsCount)),
