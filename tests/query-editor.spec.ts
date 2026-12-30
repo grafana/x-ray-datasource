@@ -42,7 +42,7 @@ function exploreUrl(query: Record<string, unknown>) {
 }
 
 test('data query is successful when `Trace List` query is valid', { tag: '@aws' }, async ({ page }) => {
-  const query = 'service("PetSite")';
+  const query = 'service("datasources-xray")';
   await page.goto(exploreUrl({ queryType: XrayQueryType.getTraceSummaries, query }));
 
   const queryParam = new URLSearchParams({ filter: query }).toString();
@@ -61,7 +61,7 @@ test('data query is successful when `Trace Statistics` query is valid', { tag: '
   await page.goto(
     exploreUrl({
       queryType: XrayQueryType.getTimeSeriesServiceStatistics,
-      query: 'service("PetSite")',
+      query: 'service("datasources-xray")',
       columns: ['TotalCount'],
     })
   );
@@ -74,7 +74,7 @@ test('data query is successful when `Trace Analytics` query is valid', { tag: '@
   await page.goto(
     exploreUrl({
       queryType: XrayQueryType.getAnalyticsStatusCode,
-      query: 'service("PetSite")',
+      query: 'service("datasources-xray")',
     })
   );
 
@@ -86,7 +86,7 @@ test('data query is successful when `Service Map` query is valid', { tag: '@aws'
   await page.goto(
     exploreUrl({
       queryType: XrayQueryType.getServiceMap,
-      query: 'service("PetSite")',
+      query: 'service("datasources-xray")',
     })
   );
 
@@ -95,7 +95,7 @@ test('data query is successful when `Service Map` query is valid', { tag: '@aws'
 });
 
 test('data query fails when query is invalid', { tag: '@aws' }, async ({ page }) => {
-  await page.goto(exploreUrl({ queryType: XrayQueryType.getTraceSummaries, query: 'PetSite' }));
+  await page.goto(exploreUrl({ queryType: XrayQueryType.getTraceSummaries, query: 'datasources-xray' }));
 
   await expect(page.getByText(/InvalidRequestException/)).toBeVisible({ timeout: 30_000 });
 });
